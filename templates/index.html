@@ -3,64 +3,334 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Anime Takip Sistemi</title>
+    <title>AobaList - Anime Takip Sistemi</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { background-color: #0d0f17; color: #e2e8f0; font-family: 'Segoe UI', sans-serif; }
-        .navbar { background-color: #161b2e; border-bottom: 2px solid #00f0ff; }
-        .anime-card { 
-            background: rgba(22, 27, 46, 0.7); 
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(0, 240, 255, 0.2); 
-            border-radius: 10px;
-            transition: transform 0.2s, box-shadow 0.2s;
+        body {
+            background-color: #0d0d0d;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+        }
+        /* Üst Menü */
+        .navbar {
+            background-color: #0d0d0d;
+            border-bottom: 1px solid #1f1f1f;
+            padding: 14px 0;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #ffffff !important;
+            letter-spacing: -0.5px;
+        }
+        .nav-link {
+            color: #9ca3af !important;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin: 0 8px;
+            transition: color 0.2s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #ffffff !important;
+        }
+        /* Arama Çubuğu */
+        .search-input {
+            background-color: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-size: 0.9rem;
+            width: 260px;
+        }
+        .search-input:focus {
+            background-color: #222222;
+            border-color: #4b5563;
+            color: #ffffff;
+            box-shadow: none;
+        }
+        /* Butonlar */
+        .btn-white {
+            background-color: #ffffff;
+            color: #000000;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 8px 18px;
+            font-size: 0.9rem;
+            border: none;
+            transition: opacity 0.2s;
+        }
+        .btn-white:hover {
+            background-color: #e5e7eb;
+            color: #000000;
+        }
+        .btn-dark-glass {
+            background-color: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            font-weight: 500;
+            border-radius: 8px;
+            padding: 8px 18px;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(6px);
+        }
+        .btn-dark-glass:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+        /* Hero (Öne Çıkan Banner) */
+        .hero-section {
+            position: relative;
+            height: 440px;
+            border-radius: 16px;
             overflow: hidden;
+            margin-top: 24px;
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
         }
-        .anime-card:hover { 
-            transform: translateY(-5px); 
-            box-shadow: 0 8px 20px rgba(0, 240, 255, 0.25);
-            border-color: #00f0ff;
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, #0d0d0d 15%, rgba(13,13,13,0.75) 55%, rgba(13,13,13,0.1) 100%);
         }
-        .btn-cyber { background-color: #00f0ff; color: #000; font-weight: 600; border: none; }
-        .btn-cyber:hover { background-color: #fcee0a; color: #000; }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 520px;
+            padding-left: 48px;
+        }
+        .hero-title {
+            font-size: 2.6rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: -1px;
+        }
+        .hero-desc {
+            color: #d1d5db;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+        /* Bölüm Başlıkları */
+        .section-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 18px;
+            color: #f3f4f6;
+        }
+        /* Anime Kartları */
+        .anime-card {
+            background: transparent;
+            border: none;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            transition: transform 0.25s ease;
+        }
+        .anime-card:hover {
+            transform: translateY(-6px);
+            color: #ffffff;
+        }
+        .poster-wrapper {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 2 / 3;
+            background-color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+        .poster-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .rating-pill {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            color: #fbbf24;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+        .anime-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #f9fafb;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .anime-meta {
+            font-size: 0.78rem;
+            color: #9ca3af;
+        }
+        /* Koleksiyon Kartları */
+        .collection-card {
+            background-color: #161616;
+            border: 1px solid #242424;
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+        .collection-card:hover {
+            border-color: #404040;
+        }
+        .collection-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #e5e7eb;
+            margin-bottom: 14px;
+        }
+        /* Footer */
+        footer {
+            border-top: 1px solid #1f1f1f;
+            padding: 28px 0;
+            margin-top: 64px;
+            color: #6b7280;
+            font-size: 0.85rem;
+        }
     </style>
 </head>
 <body>
 
-<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
-  <div class="container">
-    <a class="navbar-brand fw-bold" href="/" style="color: #00f0ff;">🎌 ANIME TRACKER</a>
-    <form class="d-flex" action="/" method="GET">
-      <input class="form-control me-2 bg-dark text-light border-secondary" type="search" name="q" placeholder="Anime ara..." value="{{ arama }}">
-      <button class="btn btn-cyber" type="submit">Ara</button>
-    </form>
-  </div>
-</nav>
-
-<div class="container my-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold" style="color: #fcee0a;">🔥 En Yüksek Puanlı Animeler</h3>
-        <span class="badge bg-dark border border-secondary">{{ animeler|length }} Anime Listelendi</span>
-    </div>
-
-    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
-        {% for a in animeler %}
-        <div class="col">
-            <div class="card anime-card h-100">
-                <img src="{{ a.PosterURL or 'https://via.placeholder.com/300x400' }}" class="card-img-top" style="height: 280px; object-fit: cover;" alt="{{ a.Baslik }}">
-                <div class="card-body p-3 d-flex flex-column">
-                    <h6 class="card-title text-truncate fw-bold mb-1" title="{{ a.Baslik }}">{{ a.Baslik }}</h6>
-                    <small class="text-secondary mb-3">{{ a.Format or 'TV' }} • {{ a.BolumSayisi or '?' }} Bölüm</small>
-                    <div class="mt-auto d-flex justify-content-between align-items-center">
-                        <span class="badge bg-warning text-dark fw-bold">★ {{ a.OrtalamaPuan or '0.0' }}</span>
-                        <a href="#" class="btn btn-sm btn-cyber">İncele</a>
-                    </div>
-                </div>
+<!-- Üst Navigasyon -->
+<nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="/">AobaLİst</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-3">
+                <li class="nav-item"><a class="nav-link active" href="/">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="/catalog">Catalog</a></li>
+                <li class="nav-item"><a class="nav-link" href="/profile">My Library</a></li>
+            </ul>
+            <form class="d-flex me-3" action="/" method="GET">
+                <input class="form-control search-input" type="search" name="q" placeholder="Search anime..." value="{{ arama }}">
+            </form>
+            <div class="d-flex gap-2">
+                <a href="/login" class="btn btn-dark-glass">Log In</a>
+                <a href="/register" class="btn btn-white">Get Started</a>
             </div>
         </div>
-        {% endfor %}
     </div>
+</nav>
+
+<div class="container">
+
+    <!-- Öne Çıkan Banner (Veritabanındaki ilk animeden beslenir) -->
+    {% if animeler and not arama %}
+    {% set hero = animeler[0] %}
+    <div class="hero-section" style="background-image: url('{{ hero.PosterURL }}');">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1 class="hero-title">{{ hero.Baslik }}</h1>
+            <p class="hero-desc">
+                {{ hero.Format or 'TV' }} • {{ hero.BolumSayisi or '?' }} Bölüm • Puan: ★ {{ hero.MalPuani or '8.5' }}
+            </p>
+            <div class="d-flex gap-3">
+                <a href="/anime/{{ hero.AnimeID }}" class="btn btn-white">Learn More</a>
+                <a href="/anime/{{ hero.AnimeID }}" class="btn btn-dark-glass">🔖 To Watch</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Special For You Bölümü -->
+    <div class="mt-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="section-title mb-0">
+                {% if arama %}"{{ arama }}" için Arama Sonuçları{% else %}Special For You{% endif %}
+            </h4>
+            <span class="text-secondary small">{{ animeler|length }} Anime</span>
+        </div>
+
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-4">
+            {% for a in animeler[:12] %}
+            <div class="col">
+                <a href="/anime/{{ a.AnimeID }}" class="anime-card">
+                    <div class="poster-wrapper">
+                        <img src="{{ a.PosterURL or 'https://via.placeholder.com/300x450' }}" alt="{{ a.Baslik }}">
+                        <span class="rating-pill">★ {{ a.MalPuani or '0.0' }}</span>
+                    </div>
+                    <div class="anime-title" title="{{ a.Baslik }}">{{ a.Baslik }}</div>
+                    <div class="anime-meta">{{ a.Format or 'TV' }}, {{ a.BolumSayisi or '?' }} Bölüm</div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Featured Collections Bölümü -->
+    {% if not arama %}
+    <div class="mt-5">
+        <h4 class="section-title">Featured Collections</h4>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <a href="/catalog" class="text-decoration-none">
+                    <div class="collection-card">
+                        <div class="collection-title">En Yüksek Puanlı Animeler</div>
+                        <small class="text-secondary">Top Rated Koleksiyonu →</small>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="/catalog" class="text-decoration-none">
+                    <div class="collection-card">
+                        <div class="collection-title">Popüler TV Serileri</div>
+                        <small class="text-secondary">TV Koleksiyonu →</small>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="/catalog" class="text-decoration-none">
+                    <div class="collection-card">
+                        <div class="collection-title">Klasik ve Efsane Yapımlar</div>
+                        <small class="text-secondary">Klasikler →</small>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trending Now Bölümü -->
+    {% if animeler|length > 12 %}
+    <div class="mt-5">
+        <h4 class="section-title">Trending Now</h4>
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-4">
+            {% for a in animeler[12:30] %}
+            <div class="col">
+                <a href="/anime/{{ a.AnimeID }}" class="anime-card">
+                    <div class="poster-wrapper">
+                        <img src="{{ a.PosterURL or 'https://via.placeholder.com/300x450' }}" alt="{{ a.Baslik }}">
+                        <span class="rating-pill">★ {{ a.MalPuani or '0.0' }}</span>
+                    </div>
+                    <div class="anime-title" title="{{ a.Baslik }}">{{ a.Baslik }}</div>
+                    <div class="anime-meta">{{ a.Format or 'TV' }}, {{ a.BolumSayisi or '?' }} Bölüm</div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+
 </div>
+
+<footer>
+    <div class="container d-flex justify-content-between">
+        <span>AobaList • Anime Takip Sistemi</span>
+        <span>Veri Tabanı Yönetimi Projesi</span>
+    </div>
+</footer>
 
 </body>
 </html>

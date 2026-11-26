@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ anime.Baslik }} - AobaList</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0d0d0d;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+        }
+        .navbar {
+            background-color: #0d0d0d;
+            border-bottom: 1px solid #1f1f1f;
+            padding: 14px 0;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #ffffff !important;
+        }
+        .btn-white {
+            background-color: #ffffff;
+            color: #000000;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 8px 18px;
+            border: none;
+        }
+        .btn-white:hover { background-color: #e5e7eb; color: #000000; }
+        .btn-dark-glass {
+            background-color: #1a1a1a;
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 8px 18px;
+            border: 1px solid #2e2e2e;
+        }
+        .btn-dark-glass:hover { background-color: #262626; color: #ffffff; }
+        .info-box {
+            background-color: #141414;
+            border: 1px solid #222222;
+            border-radius: 14px;
+            padding: 24px;
+        }
+        .tag-pill {
+            background-color: #1c1c1c;
+            border: 1px solid #2e2e2e;
+            color: #d1d5db;
+            font-size: 0.8rem;
+            padding: 5px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            margin: 0 6px 8px 0;
+        }
+        .char-card {
+            background-color: #141414;
+            border: 1px solid #222222;
+            border-radius: 10px;
+            overflow: hidden;
+            text-align: center;
+            padding-bottom: 10px;
+        }
+        .char-card img {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="/">AobaList</a>
+        <a href="/" class="btn btn-dark-glass btn-sm">← Ana Sayfa</a>
+    </div>
+</nav>
+
+<div class="container my-5">
+    <div class="row g-5">
+        <!-- Sol: Poster ve Künye -->
+        <div class="col-md-3">
+            <img src="{{ anime.PosterURL or 'https://via.placeholder.com/300x450' }}" class="img-fluid rounded-4 mb-3 w-100" alt="{{ anime.Baslik }}">
+            <div class="info-box">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary small">Puan</span>
+                    <span class="fw-bold text-warning">★ {{ anime.MalPuani or '0.0' }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary small">Format</span>
+                    <span class="small">{{ anime.Format or 'TV' }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary small">Bölüm</span>
+                    <span class="small">{{ anime.BolumSayisi or '?' }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary small">Stüdyo</span>
+                    <span class="small">{{ anime.StudyoAd or 'Bilinmiyor' }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-secondary small">Durum</span>
+                    <span class="small">{{ anime.Durum or 'Bilinmiyor' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sağ: Başlık, Özet, Etiketler, Karakterler -->
+        <div class="col-md-9">
+            <h1 class="fw-bold mb-1">{{ anime.Baslik }}</h1>
+            <p class="text-secondary mb-4">{{ anime.BaslikJaponca or '' }}</p>
+
+            <div class="info-box mb-4">
+                <h6 class="text-uppercase text-secondary small fw-bold mb-3">Özet</h6>
+                <p class="mb-0" style="color: #d1d5db; line-height: 1.7;">{{ anime.Ozet or 'Açıklama bulunmuyor.' }}</p>
+            </div>
+
+            {% if etiketler %}
+            <div class="info-box mb-4">
+                <h6 class="text-uppercase text-secondary small fw-bold mb-3">Etiketler</h6>
+                {% for e in etiketler %}
+                <span class="tag-pill">{{ e.Ad }} {% if e.Oy %}• %{{ e.Oy }}{% endif %}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if karakterler %}
+            <div class="info-box">
+                <h6 class="text-uppercase text-secondary small fw-bold mb-3">Karakterler</h6>
+                <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-3">
+                    {% for k in karakterler %}
+                    <div class="col">
+                        <div class="char-card h-100">
+                            <img src="{{ k.ResimURL or 'https://via.placeholder.com/150' }}" alt="{{ k.Ad }}">
+                            <div class="px-2 small fw-semibold text-truncate" title="{{ k.Ad }}">{{ k.Ad }}</div>
+                            <div class="px-2 text-secondary" style="font-size: 0.72rem;">{{ k.Rol or '' }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
