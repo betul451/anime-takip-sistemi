@@ -216,9 +216,14 @@
             <form class="d-flex me-3" action="/" method="GET">
                 <input class="form-control search-input" type="search" name="q" placeholder="Search anime..." value="{{ arama }}">
             </form>
-            <div class="d-flex gap-2">
-                <a href="/login" class="btn btn-dark-glass">Log In</a>
-                <a href="/register" class="btn btn-white">Get Started</a>
+            <div class="d-flex gap-2 align-items-center">
+                {% if session.get('kullanici_adi') %}
+                    <a href="/profile" class="btn btn-dark-glass">👤 {{ session.get('kullanici_adi') }}</a>
+                    <a href="/logout" class="btn btn-white">Çıkış</a>
+                {% else %}
+                    <a href="/login" class="btn btn-dark-glass">Log In</a>
+                    <a href="/register" class="btn btn-white">Get Started</a>
+                {% endif %}
             </div>
         </div>
     </div>

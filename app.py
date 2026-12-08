@@ -1,7 +1,9 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect, url_for, session, flash
+from werkzeug.security import generate_password_hash, check_password_hash
 import pyodbc
 
 app = Flask(__name__)
+app.secret_key = "aobalist_cok_gizli_anahtar_2026"  # Oturum (session) güvenliği için
 
 # SQL Server Bağlantısı
 CONN_STR = (
@@ -51,7 +53,6 @@ def catalog():
     conn = get_db()
     cursor = conn.cursor()
 
-    # Sol menüdeki filtre seçeneklerini veritabanından çek
     cursor.execute("SELECT TurID, Ad FROM Tur ORDER BY Ad")
     turler = cursor.fetchall()
 
@@ -61,7 +62,6 @@ def catalog():
     cursor.execute("SELECT TOP 20 StudyoID, Ad FROM Studyo ORDER BY Ad")
     studyolar = cursor.fetchall()
 
-    # Dinamik SQL Filtreleme Sorgusu
     sorgu = """
         SELECT DISTINCT a.AnimeID, a.Baslik, a.Format, a.BolumSayisi, a.MalPuani, a.PosterURL
         FROM Anime a
@@ -142,6 +142,73 @@ def detail(anime_id):
 
     conn.close()
     return render_template("detail.html", anime=anime, karakterler=karakterler, etiketler=etiketler)
+
+# 4. KAYIT OL (Get Started)
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    hata = None
+    if request.method == "POST":
+        kullanici_adi = request.form.get("kullanici_adi", "").strip()
+        eposta = request.form.get("eposta", "").strip()
+        sifre = request.form.get("sifre", "")
+
+        if not kullanici_adi or not eposta or not sifre:
+            hata = "Lütfen tüm alanları doldurun."
+        else:
+            sifre_hash = generate_password_hash(sifre)
+            conn = get_db()
+            cursor = conn.cursor()
+            try:
+                cursor.execute("""
+                    INSERT INTO Kullanici (KullaniciAdi, Eposta, SifreHash)
+                    VALUES (?, ?, ?)
+                """, kullanici_adi, eposta, sifre_hash)
+                conn.commit()
+                conn.close()
+                return redirect(url_for("login", kayit="basarili"))
+            except pyodbc.IntegrityError:
+                conn.close()
+                hata = "Bu kullanıcı adı veya e-posta zaten kayıtlı!"
+            except Exception as e:
+                conn.close()
+                hata = f"Bir hata oluştu: {e}"
+
+    return render_template("register.html", hata=hata)
+
+# 5. GİRİŞ YAP (Log In)
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    hata = None
+    kayit_basarili = request.args.get("kayit") == "basarili"
+
+    if request.method == "POST":
+        eposta = request.form.get("eposta", "").strip()
+        sifre = request.form.get("sifre", "")
+
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT KullaniciID, KullaniciAdi, SifreHash 
+            FROM Kullanici 
+            WHERE Eposta = ?
+        """, eposta)
+        kullanici = cursor.fetchone()
+        conn.close()
+
+        if kullanici and check_password_hash(kullanici.SifreHash, sifre):
+            session["kullanici_id"] = kullanici.KullaniciID
+            session["kullanici_adi"] = kullanici.KullaniciAdi
+            return redirect(url_for("index"))
+        else:
+            hata = "E-posta adresi veya şifre hatalı!"
+
+    return render_template("login.html", hata=hata, kayit_basarili=kayit_basarili)
+
+# 6. ÇIKIŞ YAP (Log Out)
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("index"))
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
