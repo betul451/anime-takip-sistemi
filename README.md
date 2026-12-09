@@ -56,18 +56,18 @@ Tablolar (Toplam 10 Tablo):
 * AniList veri mimarisine uyum sağlamak amacıyla `Bolum` tablosu yerine `Etiket` ve `Anime_Etiket` tabloları eklendi (10 tablo yapısı korundu).
 * Python tabanlı `veri-cekme/fetch_anilist.py` betiği ve `requirements.txt` bağımlılıkları hazırlanarak gerçek anime, stüdyo, karakter ve etiket verileri SQL Server'a aktarıldı.
 
-#### Hafta 5 - 6
-* Veritabanı şeması AniList veri mimarisine tam uyumlu olacak şekilde 11 tablo olarak güncellendi (`Etiket` ve `Anime_Etiket` tabloları SQL şemasına işlendi)[cite: 6, 14].
-* ER diyagramı güncel 11 tablolu yapıya göre revize edildi[cite: 6, 14].
+### Hafta 5 - 6
+* Veritabanı şeması AniList veri mimarisine tam uyumlu olacak şekilde 11 tablo olarak güncellendi (`Etiket` ve `Anime_Etiket` tabloları SQL şemasına işlendi).
+* ER diyagramı güncel 11 tablolu yapıya göre revize edildi.
 
-#### Hafta 7 - 8 (Ara Dönem / Backend Altyapısı)
-* Python Flask web sunucusu (`app.py`) kurularak SQL Server (`AnimeTakipDB`) ile canlı veritabanı bağlantısı (`pyodbc`) sağlandı[cite: 6, 13].
-* Ana sayfa veri listeleme ve arama sorguları oluşturuldu[cite: 13].
+### Hafta 7 - 8 (Ara Dönem / Backend Altyapısı)
+* Python Flask web sunucusu (`app.py`) kurularak SQL Server (`AnimeTakipDB`) ile canlı veritabanı bağlantısı (`pyodbc`) sağlandı.
+* Ana sayfa veri listeleme ve arama sorguları oluşturuldu.
 
-#### Hafta 9 - 10
-* Anime detay sayfası (`detail.html`) geliştirilerek animelerin özeti, yapımcı stüdyosu, karakterleri ve etiket oyları ilişkisel sorgularla arayüze bağlandı[cite: 6].
-* Katalog sayfası (`catalog.html`) eklenerek tür, format ve stüdyoya göre dinamik SQL filtreleme altyapısı kodlandı[cite: 6].
+### Hafta 9 - 10
+* Anime detay sayfası (`detail.html`) geliştirilerek animelerin özeti, yapımcı stüdyosu, karakterleri ve etiket oyları ilişkisel sorgularla arayüze bağlandı.
+* Katalog sayfası (`catalog.html`) eklenerek tür, format ve stüdyoya göre dinamik SQL filtreleme altyapısı kodlandı.
 
-#### Hafta 11 - 12
+### Hafta 11 - 12
 * Kullanıcı deneyimini artırmak amacıyla minimalist koyu temalı **AobaList** arayüz tasarımına geçiş yapıldı.
 * `Kullanici` tablosu ile entegre, şifre hashleme (`werkzeug.security`) ve oturum (`session`) yönetimi içeren Kayıt Ol (`register.html`) ve Giriş Yap (`login.html`) sayfaları tamamlandı.
