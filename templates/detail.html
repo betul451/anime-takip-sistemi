@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ anime.Baslik }} - AobaList</title>
+    <link rel="icon" type="image/png" href="/static/aoba.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -22,6 +23,13 @@
             font-size: 1.4rem;
             color: #ffffff !important;
         }
+        .nav-link {
+            color: #9ca3af !important;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin: 0 8px;
+        }
+        .nav-link:hover { color: #ffffff !important; }
         .btn-white {
             background-color: #ffffff;
             color: #000000;
@@ -44,6 +52,18 @@
             border: 1px solid #222222;
             border-radius: 14px;
             padding: 24px;
+        }
+        .form-control, .form-select {
+            background-color: #1c1c1c;
+            border: 1px solid #2e2e2e;
+            color: #ffffff;
+            border-radius: 8px;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: #222222;
+            border-color: #ffffff;
+            color: #ffffff;
+            box-shadow: none;
         }
         .tag-pill {
             background-color: #1c1c1c;
@@ -69,26 +89,74 @@
             object-fit: cover;
             margin-bottom: 8px;
         }
+        .review-item {
+            border-bottom: 1px solid #222222;
+            padding: 14px 0;
+        }
+        .review-item:last-child { border-bottom: none; }
     </style>
 </head>
 <body>
 
-<nav class="navbar sticky-top">
+<nav class="navbar navbar-expand-lg sticky-top">
     <div class="container">
         <a class="navbar-brand" href="/">AobaList</a>
-        <a href="/" class="btn btn-dark-glass btn-sm">← Ana Sayfa</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto ms-3">
+                <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="/catalog">Catalog</a></li>
+                <li class="nav-item"><a class="nav-link" href="/profile">My Library</a></li>
+            </ul>
+            <div class="d-flex gap-2 align-items-center">
+                {% if session.get('kullanici_adi') %}
+                    <a href="/profile" class="btn btn-dark-glass btn-sm">👤 {{ session.get('kullanici_adi') }}</a>
+                    <a href="/logout" class="btn btn-white btn-sm">Çıkış</a>
+                {% else %}
+                    <a href="/login" class="btn btn-dark-glass btn-sm">Log In</a>
+                    <a href="/register" class="btn btn-white btn-sm">Get Started</a>
+                {% endif %}
+            </div>
+        </div>
     </div>
 </nav>
 
 <div class="container my-5">
     <div class="row g-5">
-        <!-- Sol: Poster ve Künye -->
+        <!-- Sol: Poster, Liste Ekleme ve Künye -->
         <div class="col-md-3">
             <img src="{{ anime.PosterURL or 'https://via.placeholder.com/300x450' }}" class="img-fluid rounded-4 mb-3 w-100" alt="{{ anime.Baslik }}">
+
+            <!-- İzleme Listesine Ekle Formu -->
+            <div class="info-box mb-3 p-3">
+                <label class="text-secondary small fw-bold d-block mb-2">İZLEME LİSTEM</label>
+                {% if session.get('kullanici_id') %}
+                <form action="/listeye-ekle/{{ anime.AnimeID }}" method="POST" class="d-grid gap-2">
+                    <select name="durum" class="form-select form-select-sm">
+                        <option value="Izliyorum" {% if mevcut_durum == 'Izliyorum' %}selected{% endif %}>👁️ İzliyorum</option>
+                        <option value="Izlenecek" {% if mevcut_durum == 'Izlenecek' %}selected{% endif %}>🔖 İzlenecek</option>
+                        <option value="Bitirdim" {% if mevcut_durum == 'Bitirdim' %}selected{% endif %}>✅ Bitirdim</option>
+                        <option value="Biraktim" {% if mevcut_durum == 'Biraktim' %}selected{% endif %}>⏸️ Bıraktım</option>
+                    </select>
+                    <button type="submit" class="btn btn-white btn-sm">
+                        {% if mevcut_durum %}Durumu Güncelle{% else %}+ Listeye Ekle{% endif %}
+                    </button>
+                </form>
+                {% else %}
+                <a href="/login" class="btn btn-dark-glass btn-sm w-100">Listeye eklemek için giriş yap</a>
+                {% endif %}
+            </div>
+
+            <!-- Künye -->
             <div class="info-box">
                 <div class="d-flex justify-content-between mb-2">
-                    <span class="text-secondary small">Puan</span>
+                    <span class="text-secondary small">AniList Puanı</span>
                     <span class="fw-bold text-warning">★ {{ anime.MalPuani or '0.0' }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-secondary small">AobaList Puanı</span>
+                    <span class="fw-bold text-info">
+                        {% if anime.OrtalamaPuan %}★ {{ anime.OrtalamaPuan }} ({{ anime.PuanSayisi }}){% else %}-{% endif %}
+                    </span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-secondary small">Format</span>
@@ -109,7 +177,7 @@
             </div>
         </div>
 
-        <!-- Sağ: Başlık, Özet, Etiketler, Karakterler -->
+        <!-- Sağ: Başlık, Özet, Etiketler, Karakterler, Puan/Yorum -->
         <div class="col-md-9">
             <h1 class="fw-bold mb-1">{{ anime.Baslik }}</h1>
             <p class="text-secondary mb-4">{{ anime.BaslikJaponca or '' }}</p>
@@ -129,7 +197,7 @@
             {% endif %}
 
             {% if karakterler %}
-            <div class="info-box">
+            <div class="info-box mb-4">
                 <h6 class="text-uppercase text-secondary small fw-bold mb-3">Karakterler</h6>
                 <div class="row row-cols-2 row-cols-sm-3 row-cols-md-5 g-3">
                     {% for k in karakterler %}
@@ -144,6 +212,46 @@
                 </div>
             </div>
             {% endif %}
+
+            <!-- Puan Ver & Yorum Yaz -->
+            <div class="info-box">
+                <h6 class="text-uppercase text-secondary small fw-bold mb-3">Puan & Yorumlar ({{ yorumlar|length }})</h6>
+
+                {% if session.get('kullanici_id') %}
+                <form action="/puan-ver/{{ anime.AnimeID }}" method="POST" class="mb-4 pb-4 border-bottom border-secondary">
+                    <div class="row g-2 align-items-center mb-2">
+                        <div class="col-auto">
+                            <label class="small text-secondary">Puanın (1-10):</label>
+                        </div>
+                        <div class="col-auto">
+                            <select name="puan" class="form-select form-select-sm">
+                                {% for i in range(10, 0, -1) %}
+                                <option value="{{ i }}" {% if kullanici_puan and kullanici_puan.Puan == i %}selected{% endif %}>★ {{ i }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <textarea name="yorum" rows="2" class="form-control mb-2" placeholder="Bu anime hakkında ne düşünüyorsun?">{{ kullanici_puan.Yorum if kullanici_puan else '' }}</textarea>
+                    <button type="submit" class="btn btn-white btn-sm">Gönder</button>
+                </form>
+                {% else %}
+                <p class="text-secondary small mb-4">Puan vermek ve yorum yazmak için <a href="/login" class="text-white">giriş yap</a>.</p>
+                {% endif %}
+
+                {% if yorumlar %}
+                    {% for y in yorumlar %}
+                    <div class="review-item">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-semibold small">@{{ y.KullaniciAdi }}</span>
+                            <span class="badge bg-warning text-dark">★ {{ y.Puan }}/10</span>
+                        </div>
+                        <p class="mb-0 small text-secondary">{{ y.Yorum or '' }}</p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-secondary small mb-0">Henüz yorum yapılmamış. İlk yorumu sen yaz!</p>
+                {% endif %}
+            </div>
         </div>
     </div>
 </div>
