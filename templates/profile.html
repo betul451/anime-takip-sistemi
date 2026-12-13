@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ session.get('kullanici_adi') }} - AobaList</title>
+    <link rel="icon" type="image/png" href="/static/aoba.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0d0d0d;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+        }
+        .navbar {
+            background-color: #0d0d0d;
+            border-bottom: 1px solid #1f1f1f;
+            padding: 14px 0;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #ffffff !important;
+        }
+        .nav-link {
+            color: #9ca3af !important;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin: 0 8px;
+        }
+        .nav-link:hover, .nav-link.active { color: #ffffff !important; }
+        .btn-white {
+            background-color: #ffffff;
+            color: #000000;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 8px 18px;
+            font-size: 0.9rem;
+            border: none;
+        }
+        .btn-dark-glass {
+            background-color: #1a1a1a;
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 8px 18px;
+            font-size: 0.9rem;
+            border: 1px solid #2e2e2e;
+        }
+        /* Profil Üst Alan */
+        .profile-banner {
+            background: linear-gradient(135deg, #1a1a1a 0%, #0f172a 100%);
+            border: 1px solid #222222;
+            border-radius: 16px;
+            padding: 32px;
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+        .avatar-circle {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            color: #000000;
+            font-size: 2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        /* Sekmeler */
+        .tab-bar {
+            border-bottom: 1px solid #1f1f1f;
+            margin: 28px 0 24px 0;
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        .tab-link {
+            color: #9ca3af;
+            text-decoration: none;
+            padding-bottom: 12px;
+            font-size: 0.92rem;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+        }
+        .tab-link:hover, .tab-link.active {
+            color: #ffffff;
+            border-bottom-color: #ffffff;
+        }
+        /* Anime Kartları */
+        .anime-card {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            transition: transform 0.25s ease;
+        }
+        .anime-card:hover {
+            transform: translateY(-6px);
+            color: #ffffff;
+        }
+        .poster-wrapper {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 2 / 3;
+            background-color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+        .poster-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .status-pill {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #ffffff;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+        .anime-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .anime-meta {
+            font-size: 0.78rem;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="/">AobaList</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto ms-3">
+                <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="/catalog">Catalog</a></li>
+                <li class="nav-item"><a class="nav-link active" href="/profile">My Library</a></li>
+            </ul>
+            <div class="d-flex gap-2 align-items-center">
+                <a href="/profile" class="btn btn-dark-glass btn-sm">👤 {{ session.get('kullanici_adi') }}</a>
+                <a href="/logout" class="btn btn-white btn-sm">Çıkış</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container mb-5">
+    <!-- Profil Üst Bilgisi -->
+    <div class="profile-banner">
+        <div class="avatar-circle">
+            {{ session.get('kullanici_adi')[0]|upper }}
+        </div>
+        <div>
+            <h2 class="fw-bold mb-1">{{ session.get('kullanici_adi') }}</h2>
+            <p class="text-secondary mb-0 small">AobaList Kütüphanesi • Toplam {{ sayaclar.values()|sum }} Anime</p>
+        </div>
+    </div>
+
+    <!-- Sekmeler (Watching / To Watch / Watched) -->
+    <div class="tab-bar">
+        <a href="/profile?tab=Tumu" class="tab-link {% if secili_sekme == 'Tumu' %}active{% endif %}">
+            Tümü ({{ sayaclar.values()|sum }})
+        </a>
+        <a href="/profile?tab=Izliyorum" class="tab-link {% if secili_sekme == 'Izliyorum' %}active{% endif %}">
+            👁️ Watching ({{ sayaclar.get('Izliyorum', 0) }})
+        </a>
+        <a href="/profile?tab=Izlenecek" class="tab-link {% if secili_sekme == 'Izlenecek' %}active{% endif %}">
+            🔖 To Watch ({{ sayaclar.get('Izlenecek', 0) }})
+        </a>
+        <a href="/profile?tab=Bitirdim" class="tab-link {% if secili_sekme == 'Bitirdim' %}active{% endif %}">
+            ✅ Watched ({{ sayaclar.get('Bitirdim', 0) }})
+        </a>
+        <a href="/profile?tab=Biraktim" class="tab-link {% if secili_sekme == 'Biraktim' %}active{% endif %}">
+            ⏸️ Dropped ({{ sayaclar.get('Biraktim', 0) }})
+        </a>
+    </div>
+
+    <!-- Kullanıcının Listesi -->
+    {% if liste %}
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-4">
+        {% for a in liste %}
+        <div class="col">
+            <a href="/anime/{{ a.AnimeID }}" class="anime-card">
+                <div class="poster-wrapper">
+                    <img src="{{ a.PosterURL or 'https://via.placeholder.com/300x450' }}" alt="{{ a.Baslik }}">
+                    <span class="status-pill">{{ a.Durum }}</span>
+                </div>
+                <div class="anime-title" title="{{ a.Baslik }}">{{ a.Baslik }}</div>
+                <div class="anime-meta">{{ a.Format or 'TV' }} • ★ {{ a.MalPuani or '0.0' }}</div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-secondary">
+        Bu sekmede henüz anime yok. <a href="/catalog" class="text-white">Katalogdan</a> anime ekleyebilirsin!
+    </div>
+    {% endif %}
+
+    <!-- Sana Özel Öneriler (sp_OneriGetir) -->
+    {% if oneriler %}
+    <div class="mt-5 pt-4 border-top border-secondary">
+        <h4 class="fw-bold mb-1">✨ Sana Özel Öneriler</h4>
+        <p class="text-secondary small mb-4">8 ve üzeri puan verdiğin türlere göre senin için seçildi.</p>
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-4">
+            {% for o in oneriler %}
+            <div class="col">
+                <a href="/anime/{{ o.AnimeID }}" class="anime-card">
+                    <div class="poster-wrapper">
+                        <img src="{{ o.PosterURL or 'https://via.placeholder.com/300x450' }}" alt="{{ o.Baslik }}">
+                    </div>
+                    <div class="anime-title" title="{{ o.Baslik }}">{{ o.Baslik }}</div>
+                    <div class="anime-meta">{{ o.Format or 'TV' }} • ★ {{ o.MalPuani or '0.0' }}</div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+</body>
+</html>
