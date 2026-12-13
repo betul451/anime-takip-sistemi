@@ -71,3 +71,11 @@ Tablolar (Toplam 10 Tablo):
 ### Hafta 11 - 12
 * Kullanıcı deneyimini artırmak amacıyla minimalist koyu temalı **AobaList** arayüz tasarımına geçiş yapıldı.
 * `Kullanici` tablosu ile entegre, şifre hashleme (`werkzeug.security`) ve oturum (`session`) yönetimi içeren Kayıt Ol (`register.html`) ve Giriş Yap (`login.html`) sayfaları tamamlandı.
+
+#### Hafta 13
+* Detay sayfasına (`detail.html`) izleme listesi ekleme (`sp_ListeyeEkle`) ve 1-10 arası puan/yorum bırakma özellikleri eklendi.
+* Kullanıcı puan verdiğinde veya güncellediğinde ortalama puanı otomatik hesaplayan `trg_PuanGuncelle` trigger'ı arayüze bağlandı.
+
+#### Hafta 14
+* Profil sayfası (`profile.html`) oluşturularak kullanıcının İzliyorum, İzlenecek, Bitirdim ve Bıraktım listeleri sekmeler halinde eklendi.
+* Kullanıcının yüksek puan verdiği türlere göre liste dışı anime önerileri getiren `sp_OneriGetir` prosedürü entegre edildi ve proje tamamlandı.
