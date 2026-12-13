@@ -1,11 +1,10 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask import Flask, render_template, request, redirect, url_for, session
 from werkzeug.security import generate_password_hash, check_password_hash
 import pyodbc
 
 app = Flask(__name__)
-app.secret_key = "aobalist_cok_gizli_anahtar_2026"  # Oturum (session) güvenliği için
+app.secret_key = "aobalist_cok_gizli_anahtar_2026"
 
-# SQL Server Bağlantısı
 CONN_STR = (
     "DRIVER={ODBC Driver 17 for SQL Server};"
     "SERVER=localhost;"
@@ -25,14 +24,14 @@ def index():
 
     if arama:
         cursor.execute("""
-            SELECT AnimeID, Baslik, Format, BolumSayisi, MalPuani, PosterURL 
+            SELECT AnimeID, Baslik, Format, BolumSayisi, MalPuani, PosterURL, OrtalamaPuan 
             FROM Anime 
             WHERE Baslik LIKE ? 
             ORDER BY MalPuani DESC
         """, f"%{arama}%")
     else:
         cursor.execute("""
-            SELECT TOP 30 AnimeID, Baslik, Format, BolumSayisi, MalPuani, PosterURL 
+            SELECT TOP 30 AnimeID, Baslik, Format, BolumSayisi, MalPuani, PosterURL, OrtalamaPuan 
             FROM Anime 
             ORDER BY MalPuani DESC
         """)
@@ -41,7 +40,7 @@ def index():
     conn.close()
     return render_template("index.html", animeler=animeler, arama=arama)
 
-# 2. KATALOG & SOL YAN FİLTRELEME (Catalog)
+# 2. KATALOG & FİLTRELEME (Catalog)
 @app.route("/catalog")
 def catalog():
     secili_tur = request.args.get("tur", "")
@@ -116,7 +115,7 @@ def detail(anime_id):
     cursor.execute("""
         SELECT a.AnimeID, a.Baslik, a.BaslikJaponca, a.Format, a.BolumSayisi, 
                a.Durum, a.YayinBaslangic, a.Ozet, a.MalPuani, a.PosterURL, 
-               s.Ad AS StudyoAd
+               a.OrtalamaPuan, a.PuanSayisi, s.Ad AS StudyoAd
         FROM Anime a
         LEFT JOIN Studyo s ON a.StudyoID = s.StudyoID
         WHERE a.AnimeID = ?
@@ -140,10 +139,148 @@ def detail(anime_id):
     """, anime_id)
     etiketler = cursor.fetchall()
 
-    conn.close()
-    return render_template("detail.html", anime=anime, karakterler=karakterler, etiketler=etiketler)
+    # Kullanıcı giriş yaptıysa mevcut liste durumunu ve puanını çek
+    mevcut_durum = None
+    kullanici_puan = None
+    if "kullanici_id" in session:
+        cursor.execute("""
+            SELECT Durum FROM Izleme_Listesi 
+            WHERE KullaniciID = ? AND AnimeID = ?
+        """, session["kullanici_id"], anime_id)
+        row = cursor.fetchone()
+        if row:
+            mevcut_durum = row[0]
 
-# 4. KAYIT OL (Get Started)
+        cursor.execute("""
+            SELECT Puan, Yorum FROM Puan_Yorum 
+            WHERE KullaniciID = ? AND AnimeID = ?
+        """, session["kullanici_id"], anime_id)
+        kullanici_puan = cursor.fetchone()
+
+    # Animeye yapılan tüm yorumları çek
+    cursor.execute("""
+        SELECT k.KullaniciAdi, p.Puan, p.Yorum, p.Tarih
+        FROM Puan_Yorum p
+        JOIN Kullanici k ON p.KullaniciID = k.KullaniciID
+        WHERE p.AnimeID = ?
+        ORDER BY p.Tarih DESC
+    """, anime_id)
+    yorumlar = cursor.fetchall()
+
+    conn.close()
+    return render_template(
+        "detail.html",
+        anime=anime,
+        karakterler=karakterler,
+        etiketler=etiketler,
+        mevcut_durum=mevcut_durum,
+        kullanici_puan=kullanici_puan,
+        yorumlar=yorumlar
+    )
+
+# 4. İZLEME LİSTESİNE EKLE / GÜNCELLE (Stored Procedure: sp_ListeyeEkle)
+@app.route("/listeye-ekle/<int:anime_id>", methods=["POST"])
+def listeye_ekle(anime_id):
+    if "kullanici_id" not in session:
+        return redirect(url_for("login"))
+
+    durum = request.form.get("durum")
+    if durum in ["Izliyorum", "Bitirdim", "Izlenecek", "Biraktim"]:
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("EXEC sp_ListeyeEkle ?, ?, ?", session["kullanici_id"], anime_id, durum)
+        conn.commit()
+        conn.close()
+
+    return redirect(url_for("detail", anime_id=anime_id))
+
+# 5. PUAN VE YORUM KAYDET (Trigger: trg_PuanGuncelle otomatik tetiklenir)
+@app.route("/puan-ver/<int:anime_id>", methods=["POST"])
+def puan_ver(anime_id):
+    if "kullanici_id" not in session:
+        return redirect(url_for("login"))
+
+    puan = int(request.form.get("puan", 8))
+    yorum = request.form.get("yorum", "").strip()
+    kid = session["kullanici_id"]
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT 1 FROM Puan_Yorum WHERE KullaniciID = ? AND AnimeID = ?", kid, anime_id)
+    if cursor.fetchone():
+        cursor.execute("""
+            UPDATE Puan_Yorum 
+            SET Puan = ?, Yorum = ?, Tarih = GETDATE() 
+            WHERE KullaniciID = ? AND AnimeID = ?
+        """, puan, yorum, kid, anime_id)
+    else:
+        cursor.execute("""
+            INSERT INTO Puan_Yorum (KullaniciID, AnimeID, Puan, Yorum) 
+            VALUES (?, ?, ?, ?)
+        """, kid, anime_id, puan, yorum)
+
+    conn.commit()
+    conn.close()
+    return redirect(url_for("detail", anime_id=anime_id))
+
+# 6. PROFİL / KÜTÜPHANEM SAYFASI (Stored Procedure: sp_OneriGetir)
+@app.route("/profile")
+def profile():
+    if "kullanici_id" not in session:
+        return redirect(url_for("login"))
+
+    kid = session["kullanici_id"]
+    secili_sekme = request.args.get("tab", "Tumu")
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    # Kullanıcının izleme listesi
+    if secili_sekme in ["Izliyorum", "Izlenecek", "Bitirdim", "Biraktim"]:
+        cursor.execute("""
+            SELECT a.AnimeID, a.Baslik, a.Format, a.BolumSayisi, a.MalPuani, a.PosterURL, il.Durum
+            FROM Izleme_Listesi il
+            JOIN Anime a ON il.AnimeID = a.AnimeID
+            WHERE il.KullaniciID = ? AND il.Durum = ?
+            ORDER BY il.EklenmeTarihi DESC
+        """, kid, secili_sekme)
+    else:
+        cursor.execute("""
+            SELECT a.AnimeID, a.Baslik, a.Format, a.BolumSayisi, a.MalPuani, a.PosterURL, il.Durum
+            FROM Izleme_Listesi il
+            JOIN Anime a ON il.AnimeID = a.AnimeID
+            WHERE il.KullaniciID = ?
+            ORDER BY il.EklenmeTarihi DESC
+        """, kid)
+    liste = cursor.fetchall()
+
+    # Sekme sayaçları
+    cursor.execute("""
+        SELECT Durum, COUNT(*) FROM Izleme_Listesi WHERE KullaniciID = ? GROUP BY Durum
+    """, kid)
+    sayaclar = {row[0]: row[1] for row in cursor.fetchall()}
+
+    # Kişisel öneriler (sp_OneriGetir)
+    cursor.execute("EXEC sp_OneriGetir ?", kid)
+    oneriler_raw = cursor.fetchall()
+    oneriler = []
+    for o in oneriler_raw:
+        cursor.execute("SELECT AnimeID, Baslik, Format, BolumSayisi, MalPuani, PosterURL FROM Anime WHERE AnimeID = ?", o.AnimeID)
+        detay = cursor.fetchone()
+        if detay:
+            oneriler.append(detay)
+
+    conn.close()
+    return render_template(
+        "profile.html",
+        liste=liste,
+        sayaclar=sayaclar,
+        secili_sekme=secili_sekme,
+        oneriler=oneriler
+    )
+
+# 7. KAYIT OL
 @app.route("/register", methods=["GET", "POST"])
 def register():
     hata = None
@@ -175,7 +312,7 @@ def register():
 
     return render_template("register.html", hata=hata)
 
-# 5. GİRİŞ YAP (Log In)
+# 8. GİRİŞ YAP
 @app.route("/login", methods=["GET", "POST"])
 def login():
     hata = None
@@ -204,7 +341,7 @@ def login():
 
     return render_template("login.html", hata=hata, kayit_basarili=kayit_basarili)
 
-# 6. ÇIKIŞ YAP (Log Out)
+# 9. ÇIKIŞ YAP
 @app.route("/logout")
 def logout():
     session.clear()
